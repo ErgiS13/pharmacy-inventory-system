@@ -1,0 +1,151 @@
+================================================================================
+  PharmOS — Hospital Pharmacy Inventory Optimization System
+  Authors : Ergi Sula & Thomas Kamel
+  CSCI 377 — John Jay College of Criminal Justice, CUNY
+================================================================================
+  Run timestamp : 2026-04-24 16:56:51
+  NOW_NS        : 1,777,049,811,018,893,236  (nanoseconds since epoch 1/1/1970)
+
+────────────────────────────────────────────────────────────────────────────────
+  STEP 1 — DATASET GENERATION
+────────────────────────────────────────────────────────────────────────────────
+  Generating 10,000 medication records...
+  Generated 10,000 records in 134.332 ms
+  Saved to /home/claude/pharmos-github/data/hospital_pharmacy_inventory.csv
+
+  Total records      : 10,000
+  Expired (neg delta): 503   (5.0%)
+  Below reorder pt   : 4,595   (46.0%)
+  Total inv. value   : $366,762,841.77
+
+────────────────────────────────────────────────────────────────────────────────
+  STEP 2 — BUILDING DATA STRUCTURES
+────────────────────────────────────────────────────────────────────────────────
+  [Hash Table]  Built 1,209 name buckets in 4.864 ms  → O(n)
+  [Min-Heap]    Heapified 10,000 records in 531.5 μs  → O(n)
+  [Min-Heap]    Root = 'Paclitaxel 80mg' (EXPIRED 45d ago)
+  [Timsort]     Sorted 10,000 records in 2.244 ms  → O(n log n)
+  [Timsort]     Top drug = 'Losartan 50mg' (250 units/day)
+
+────────────────────────────────────────────────────────────────────────────────
+  STEP 3 — HASH TABLE LOOKUP  [O(1) vs O(n) comparison]
+────────────────────────────────────────────────────────────────────────────────
+  Drug                                Exact O(1)     Linear O(n)     Speedup  Result
+  ──────────────────────────────────────────────────────────────────────────────
+  Vancomycin                              8.3 μs        1.345 ms      162.9×  Found 1 record(s)
+  Insulin Glargine                        2.3 μs       20.723 ms     8944.0×  Found 1 record(s)
+  Morphine                                2.9 μs        1.644 ms      575.1×  Found 1 record(s)
+  Warfarin                                1.8 μs        1.068 ms      598.6×  Found 1 record(s)
+  Propofol                                1.1 μs        1.460 ms     1292.0×  Found 1 record(s)
+
+────────────────────────────────────────────────────────────────────────────────
+  STEP 4 — MIN-HEAP EXPIRY TRACKING  [FEFO — First Expired First Out]
+────────────────────────────────────────────────────────────────────────────────
+  Expired detection: delta_ns = expiry_ns − NOW_NS  →  negative = expired
+
+  Extracted top 20 soonest-expiring drugs in 128.5 μs
+  O(k log n) = O(20 × log(10,000)) ≈ O(20 × 13.3) = 266 ops
+
+  #     Drug                                    Qty   Expiry date                Delta ns  Status
+  ────────────────────────────────────────────────────────────────────────────────────────────────────
+  1     Paclitaxel 80mg                          48    2026-03-10  -3,888,000,000,000,000  EXPIRED 45d ago
+  2     Ketamine 50mg                          2239    2026-03-10  -3,888,000,000,000,000  EXPIRED 45d ago
+  3     Heparin 1000mg                          104    2026-03-10  -3,888,000,000,000,000  EXPIRED 45d ago
+  4     Escitalopram 25mg                      1168    2026-03-10  -3,888,000,000,000,000  EXPIRED 45d ago
+  5     Ipratropium 50mg                       1304    2026-03-10  -3,888,000,000,000,000  EXPIRED 45d ago
+  6     Naproxen 100mg                           84    2026-03-10  -3,888,000,000,000,000  EXPIRED 45d ago
+  7     Simvastatin 50mg                       1756    2026-03-10  -3,888,000,000,000,000  EXPIRED 45d ago
+  8     Digoxin 80mg                            362    2026-03-11  -3,801,600,000,000,000  EXPIRED 44d ago
+  9     Folic Acid 500mg                       4947    2026-03-11  -3,801,600,000,000,000  EXPIRED 44d ago
+  10    Remdesivir 80mg                         130    2026-03-11  -3,801,600,000,000,000  EXPIRED 44d ago
+  11    Acetaminophen 250mg                     960    2026-03-11  -3,801,600,000,000,000  EXPIRED 44d ago
+  12    Empagliflozin 1000mg                    719    2026-03-11  -3,801,600,000,000,000  EXPIRED 44d ago
+  13    Ondansetron 5mg/mL                     2513    2026-03-11  -3,801,600,000,000,000  EXPIRED 44d ago
+  14    Ipratropium 200mg                      1669    2026-03-11  -3,801,600,000,000,000  EXPIRED 44d ago
+  15    Furosemide 500mg                       5971    2026-03-11  -3,801,600,000,000,000  EXPIRED 44d ago
+  16    Ondansetron 200mg                      1527    2026-03-12  -3,715,200,000,000,000  EXPIRED 43d ago
+  17    Ipratropium 25mg                        618    2026-03-12  -3,715,200,000,000,000  EXPIRED 43d ago
+  18    Omeprazole 25mg                         104    2026-03-12  -3,715,200,000,000,000  EXPIRED 43d ago
+  19    Fentanyl 10mg/mL                        487    2026-03-12  -3,715,200,000,000,000  EXPIRED 43d ago
+  20    Methotrexate 1000mg                     106    2026-03-12  -3,715,200,000,000,000  EXPIRED 43d ago
+
+────────────────────────────────────────────────────────────────────────────────
+  STEP 5 — DEMAND RANKING  [Timsort O(n log n)]
+────────────────────────────────────────────────────────────────────────────────
+  n = 10,000,  log₂(n) = 13.29,  n·log₂(n) ≈ 132,877 ops
+
+  Rank    Drug                                  Usage/day       Qty   Days supply  Stock status
+  ──────────────────────────────────────────────────────────────────────────────────────────
+  1       Losartan 50mg                               250      4215            16  OK
+  2       Ibuprofen 500mg                             250      2914            11  OK
+  3       Sodium Bicarbonate 5mg/mL                   250      2900            11  REORDER NOW
+  4       Piperacillin-Tazobactam 40mg                250      1148             4  OK
+  5       Trimethoprim-Sulfamethoxazole 80mg          250      3763            15  OK
+  6       Ketorolac 80mg                              250      8313            33  OK
+  7       Oxycodone 50mg                              250      3101            12  OK
+  8       Naloxone 100mg                              250      7999            31  OK
+  9       Tramadol 50mg                               250      4514            18  OK
+  10      Lactated Ringer's 250mg                     250       961             3  REORDER NOW
+  11      Amoxicillin 500mg                           250      2829            11  OK
+  12      Calcium Carbonate 1000mg                    250       431             1  REORDER NOW
+  13      Mycophenolate 80mg                          250       840             3  REORDER NOW
+  14      Celecoxib 400mg                             250      1446             5  REORDER NOW
+  15      Folic Acid 25mg                             250      6861            27  OK
+
+────────────────────────────────────────────────────────────────────────────────
+  STEP 6 — SIMULATION  [Greedy vs Naive — 30 days & 90 days]
+────────────────────────────────────────────────────────────────────────────────
+
+  ── 30-DAY SIMULATION ──
+
+  Metric                          Greedy + FEFO               Naive     Improvement
+  ────────────────────────────────────────────────────────────────────────────────
+  Shortages (units)                      39,867          10,085,965          -99.6%
+  Expired waste (units)                 814,783             840,506           -3.1%
+  Reorder events                         17,475             147,213          -88.1%
+  Reorder cost ($)           $ 1,079,444,863.98  $   341,364,400.00         +216.2%
+  Simulation time                    178.010 ms           90.049 ms
+  Complexity                             O(k·n)              O(k·n)
+
+  ── 90-DAY SIMULATION ──
+
+  Metric                          Greedy + FEFO               Naive     Improvement
+  ────────────────────────────────────────────────────────────────────────────────
+  Shortages (units)                      39,867          40,874,881          -99.9%
+  Expired waste (units)                 816,399             853,588           -4.4%
+  Reorder events                         46,433             595,027          -92.2%
+  Reorder cost ($)           $ 2,884,394,874.69  $ 1,390,891,851.00         +107.4%
+  Simulation time                    378.550 ms          267.705 ms
+  Complexity                             O(k·n)              O(k·n)
+
+────────────────────────────────────────────────────────────────────────────────
+  STEP 7 — BENCHMARKS  (5 runs averaged per size)
+────────────────────────────────────────────────────────────────────────────────
+
+  BENCHMARK SUMMARY TABLE
+         n      Hash build      Heap build     Sort O(nlogn)     Lookup O(1)    Sim Greedy     Sim Naive
+  ────────────────────────────────────────────────────────────────────────────────────────────────────
+       100         44.4 μs         29.5 μs           10.8 μs          546 ns      566.7 μs      679.9 μs
+       500        133.6 μs         50.7 μs           53.6 μs          350 ns      4.565 ms      3.470 ms
+     1,000        318.5 μs        126.7 μs          131.9 μs          430 ns      6.487 ms      9.534 ms
+     5,000        1.402 ms        2.425 ms          839.7 μs          359 ns     68.073 ms     42.230 ms
+    10,000        2.773 ms        4.824 ms          3.631 ms          481 ns    142.408 ms     90.479 ms
+
+────────────────────────────────────────────────────────────────────────────────
+  STEP 8 — TIME COMPLEXITY SUMMARY
+────────────────────────────────────────────────────────────────────────────────
+
+  Operation                       Structure                   Best     Average       Worst
+  ────────────────────────────────────────────────────────────────────────────────────────
+  Drug lookup by name             Hash Table                  O(1)        O(1)        O(n)
+  Heap build (heapify)            Min-Heap                    O(n)        O(n)        O(n)
+  Peek soonest expiry             Min-Heap                    O(1)        O(1)        O(1)
+  Extract soonest expiry          Min-Heap                O(log n)    O(log n)    O(log n)
+  Demand ranking                  Array/Timsort         O(n log n)  O(n log n)  O(n log n)
+  Expired detection               Arithmetic                  O(1)        O(1)        O(1)
+  Greedy reorder pass             Array scan                  O(n)        O(n)        O(n)
+  k-day simulation                Loop                      O(k·n)      O(k·n)      O(k·n)
+
+================================================================================
+  All steps complete.
+================================================================================
