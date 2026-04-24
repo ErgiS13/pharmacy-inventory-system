@@ -178,11 +178,4 @@ Greedy reorder pass        Array scan        O(n)       O(n)       O(n)
 k-day simulation           Loop              O(k·n)     O(k·n)     O(k·n)
 ```
 
----
 
-## Authors
-
-**Ergi Sula** — John Jay College of Criminal Justice, CUNY
-**Thomas Kamel** — John Jay College of Criminal Justice, CUNY
-
-CSCI 377 — Computer Algorithms · Due May 8, 2026
