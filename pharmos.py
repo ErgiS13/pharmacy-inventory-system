@@ -1,9 +1,6 @@
 """
 ================================================================================
   PharmOS — Hospital Pharmacy Inventory Optimization System
-  Authors : Ergi Sula & Thomas Kamel
-  Course  : CSCI 377 — Computer Algorithms
-  School  : John Jay College of Criminal Justice, CUNY
 ================================================================================
 
   Algorithms implemented:
